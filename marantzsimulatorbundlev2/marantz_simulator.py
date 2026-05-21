@@ -10,7 +10,7 @@ from queue import Queue
 # Configuration
 HOST = "0.0.0.0"
 TCP_PORT = 23
-WEBSOCKET_PORT = 8765
+WEBSOCKET_PORT = 9000
 
 # Logging setup
 logging.basicConfig(level=logging.INFO, format='[%(asctime)s] %(message)s')

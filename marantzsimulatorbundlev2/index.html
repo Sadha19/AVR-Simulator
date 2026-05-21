@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marantz NR1510 Simulator UI</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      margin: 0;
+      background: #eef2f7;
+      color: #333;
+    }
+    header {
+      background: #2c3e50;
+      color: #fff;
+      padding: 12px 20px;
+      text-align: center;
+      font-size: 1.4em;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    main {
+      max-width: 900px;
+      margin: 15px auto;
+      padding: 15px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 15px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .status {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .status-item {
+      background: #f7f9fc;
+      border-radius: 6px;
+      padding: 8px;
+      text-align: center;
+      font-size: 0.9em;
+      font-weight: 500;
+    }
+    .status-label {
+      display: block;
+      font-size: 0.75em;
+      color: #666;
+      margin-bottom: 2px;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+    }
+    .controls input {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 0.9em;
+    }
+    .controls button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      background: #3498db;
+      color: #fff;
+      font-size: 0.9em;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .controls button:hover {
+      background: #2980b9;
+    }
+    #log {
+      width: 100%;
+      height: 200px;
+      background: #111;
+      color: #0f0;
+      border-radius: 6px;
+      padding: 8px;
+      font-family: monospace;
+      font-size: 0.85em;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <header>Marantz NR1510 Simulator UI</header>
+
+  <main>
+    <div class="card">
+      <h3>Status</h3>
+      <div class="status">
+        <div class="status-item">
+          <span class="status-label">Power</span>
+          <span id="status-power">--</span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">Zone</span>
+          <span id="status-zone">--</span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">Volume</span>
+          <span id="status-volume">--</span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">Source</span>
+          <span id="status-source">--</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Controls</h3>
+      <div class="controls">
+        <input type="text" id="command" placeholder="Enter command (e.g., PWON)" />
+        <button onclick="sendCommand()">Send</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Log</h3>
+      <div id="log"></div>
+    </div>
+  </main>
+
+  <script>
+    const socket = new WebSocket("ws://10.81.0.165:9000");
+
+    socket.onopen = () => {
+      appendLog("✅ WebSocket connected.");
+    };
+
+    socket.onmessage = (event) => {
+      const msg = JSON.parse(event.data);
+      if (msg.type === "state") {
+        document.getElementById("status-power").innerText = msg.data.PW;
+        document.getElementById("status-zone").innerText = msg.data.ZM;
+        document.getElementById("status-volume").innerText = msg.data.MV;
+        document.getElementById("status-source").innerText = msg.data.SI;
+      } else if (msg.type === "log") {
+        appendLog(msg.message);
+      }
+    };
+
+    socket.onerror = (e) => {
+      appendLog("❌ WebSocket error");
+      console.error(e);
+    };
+
+    socket.onclose = () => {
+      appendLog("⚠️ WebSocket disconnected.");
+    };
+
+    function sendCommand() {
+      const cmd = document.getElementById("command").value.trim();
+      if (cmd) {
+        socket.send("send:" + cmd);
+        document.getElementById("command").value = "";
+      }
+    }
+
+    function appendLog(message) {
+      const logBox = document.getElementById("log");
+      logBox.innerText += `[${new Date().toLocaleTimeString()}] ${message}\n`;
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+  </script>
+</body>
+</html>
